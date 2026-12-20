@@ -801,7 +801,7 @@ const SPARKS=[...Array(12)].map((_,i)=>{const a=i/12*Math.PI*2,d=90+(i%3)*40;ret
 function pageHTML(n){const p=PAGES[n];
   if(p.t=='cover')return `<div class="pc"><span class="en">Waiting for a Little Star</span><h2>等一顆星星降落</h2><p>尹羽洵・尹娜娜</p></div>`;
   if(p.t=='intro'){const d=['room','pack','snap'].filter(k=>S[k]).length;return `<div class="pc"><span class="en">Dear little star</span><h2>給小星</h2><p>這裡收著我們等你的每一天。<br>有幾頁被封蠟封著，<br>完成房間裡的小遊戲，<br>封蠟就會打開。</p><p style="color:var(--ink)">已打開 ${d} / 3 個封蠟</p></div>`}
-  if(p.t=='photo')return `<div class="pc"><span class="en">Memory ${p.i+1}</span><div class="pola">${photoHTML(p.i)}<div class="cap">${esc(photoCap(p.i)||'')}</div></div>${M.photos.length?'':`<span class="sample">${p.i==0?'說明文字是示範':'示範圖片，之後換成你的雙人圖'}</span>`}</div>`;
+  if(p.t=='photo')return `<div class="pc"><span class="en">Memory ${p.i+1}</span><div class="pola">${photoHTML(p.i)}<div class="cap">${esc(photoCap(p.i)||'')}</div></div></div>`;
   if(p.t=='stars')return `<div class="pc"><span class="en">Wish upon a star</span><h2>點亮星星</h2><svg viewBox="0 0 200 110" style="width:58%" aria-hidden="true">${[...Array(10)].map((_,i)=>star(20+(i*53%160),10+(i*37%90),3+(i%3)*2,'#e2cfa6')).join('')}${star(100,55,22)}</svg><div id="starsPage" style="display:flex;flex-direction:column;align-items:center;gap:8px">${starsPageInner()}</div></div>`;
   const k=p.t,done=S[k];let pic='',cap='';
   if(k=='room'&&done){pic=roomView(S.room);cap='為小星佈置的房間'}
@@ -917,8 +917,9 @@ const cleanFan=(uid,d)=>({uid,name:String(d.name||'').slice(0,20),items:(Array.i
 const fanItems=()=>M.fans.flatMap(f=>f.items.map(x=>({...x,uid:f.uid,name:f.name}))).sort((a,b)=>b.t-a.t);
 const blob=id=>window.assetURL(id);
 const DEFP=[0,1,2,3,4].map(i=>({def:true,i,cap:CAP[i],back:''}));
-const PH=()=>M.photos.length?M.photos:DEFP;
-function photoHTML(i){const p=PH()[i];if(!p)return duo(i%5);return p.def?duo(p.i):`<img src="${blob(p.asset)}" alt="${esc(p.cap||'照片')}" loading="lazy">`}
+const PH=()=>M.photos;
+const blankPh=()=>`<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="200" fill="#f7efe4"/><rect x="12" y="12" width="276" height="176" fill="none" stroke="#e4d2b4" stroke-dasharray="5 5"/>${star(150,86,15,'#e2c58f')}<text x="150" y="130" text-anchor="middle" font-size="15" fill="#b59a7a" letter-spacing="3">照片還在路上</text></svg>`;
+function photoHTML(i){const p=PH()[i];if(!p||p.def)return blankPh();return `<img src="${blob(p.asset)}" alt="${esc(p.cap||'照片')}" loading="lazy">`}
 const photoCap=i=>{const p=PH()[i];return p?p.cap:''};
 const isOwner=()=>!!J.owner;
 const cleanMedia=(id,d)=>({id,kind:d.kind=='video'?'video':'photo',asset:String(d.asset||''),cap:String(d.cap||'').slice(0,40),back:String(d.back||'').slice(0,300),who:String(d.who||'').slice(0,20),order:+d.order||0});
@@ -953,7 +954,7 @@ $('#mtabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;memT
 function memRender(){if(!$('#memV'))return;[...$('#mtabs').children].forEach(b=>b.setAttribute('aria-selected',b.dataset.tab==memTab));
   $('#mphoto').hidden=memTab!='photo';$('#mvideo').hidden=memTab!='video';$('#mfan').hidden=memTab!='fan';fanRender();
   const ph=PH();$('#mdesk').innerHTML=ph.map((p,i)=>{const key=p.id||('d'+i),q=mpos(key,i);return `<div class="mtp" data-i="${i}" data-key="${esc(key)}" style="left:${q[0]}%;top:${q[1]}%;--r:${q[2]}deg" role="button" tabindex="0" aria-label="照片：${esc(p.cap||'')}">${photoHTML(i)}<span>${esc(p.cap||'')}</span></div>`}).join('');
-  $('#mpnote').textContent=M.photos.length?'':'目前是示範照片。'+(isOwner()?'按「上傳照片」放上你的雙人圖。':'');
+  $('#mpnote').textContent=M.photos.length?'':'還沒有照片。'+(isOwner()?'按「上傳照片」放上你們的雙人圖。':'');
   $('#mfilm').innerHTML=M.videos.length?M.videos.map((v,i)=>`<button class="film" data-v="${i}" aria-label="播放：${esc(v.cap||'影片')}"><span class="fr"><video src="${blob(v.asset)}#t=0.5" preload="metadata" muted playsinline></video><i class="play"></i></span><b>${esc(v.cap||'')}</b><small>${v.who?'來自 '+esc(v.who):''}</small></button>`).join(''):`<p class="empty">${M.ready?'還沒有影片。'+(isOwner()?'按「上傳影片」放上親友的祝福吧。':'之後會放上親友錄給小星的影片。'):'影片正在路上……'}</p>`;
   $('#mown').innerHTML=isOwner()&&memTab!='fan'?`<div class="row"><button class="btn" id="up_${memTab}">${memTab=='photo'?'上傳照片':'上傳影片'}</button></div>${manageList(memTab=='photo'?M.photos:M.videos)}`:'';
 }
