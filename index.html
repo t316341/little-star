@@ -192,6 +192,8 @@ body{overflow:hidden;background:#efe4d8}
 .leaf:nth-child(odd) .pola{transform:rotate(1.5deg)}
 .pola>img,.pola>svg,.pola>.mini{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;overflow:hidden}
 .pola>.mini.sq{aspect-ratio:1}
+.pola>img{aspect-ratio:var(--ar,1.5)}
+.pola.tall{width:58%;max-width:190px}
 .pola .cap{margin-top:6px;font-size:15px;letter-spacing:.05em}
 .sample{font-size:13px;color:var(--soft)}
 .seal{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12% 13% 18% 16%;background:radial-gradient(circle at 50% 45%,#fffaf4d9 25%,#fffaf400 70%);text-align:center;z-index:2}
@@ -233,6 +235,8 @@ body{overflow:hidden;background:#efe4d8}
 .pcard{position:relative;width:min(88vw,460px);aspect-ratio:1.25;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.1,.2,1);transform:scale(.7) rotate(-6deg)}
 .pv.on .pcard{transform:none}
 .pv.on .pcard.flip{transform:rotateY(180deg)}
+.pcard .zm>img{object-fit:contain;background:#f7efe4}
+.pcard.tall{width:min(72vw,340px,calc((100dvh - 230px)*var(--ar,.75)));aspect-ratio:calc(var(--ar,.75)*0.92)}
 .pcard .face{background:#fffdf9;padding:4% 4% 0;box-shadow:0 20px 40px #0006;display:flex;flex-direction:column}
 .pcard .zm{flex:1;overflow:hidden;touch-action:none}
 .pcard .zm>img,.pcard .zm>svg{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s;transform-origin:center}
@@ -365,6 +369,8 @@ body{overflow:hidden;background:#efe4d8}
 @media (orientation:landscape){.mdesk{background-image:url(desk_l.jpg)}}
 .mtp{position:absolute;width:clamp(120px,34%,220px);background:#fffdf9;padding:6px 6px 0;transform:translate(-50%,-50%) rotate(var(--r));box-shadow:6px 12px 16px #4a2a2440;touch-action:none;cursor:grab}
 .mtp>img,.mtp>svg{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;pointer-events:none}
+.mtp>img{aspect-ratio:var(--ar,1.5)}
+.mtp.tall{width:clamp(86px,24%,150px)}
 .mtp span{display:block;text-align:center;font-size:13px;padding:4px 2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtp.lift{scale:1.06;box-shadow:16px 26px 26px #4a2a2440}
 .fwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:24px 16px;padding:18px 6px 8px}
@@ -700,7 +706,7 @@ const act=id=>{const h=document.querySelector(`.ob[data-s="${id}"]`);if(h){h.cla
 world.addEventListener('click',e=>{const h=e.target.closest('.ob,.tagL .tag');if(h)act(h.dataset.s)});
 /* ---------- 音樂與音效（瀏覽器即時合成） ---------- */
 const AU={ctx:null,on:S.snd!==false,master:null,mus:null,sfx:null,rev:null,timer:0,next:0,step:0};
-function auInit(){if(AU.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;const c=AU.ctx=new C();
+function auInit(){if(AU.ctx)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}try{const C=window.AudioContext||window.webkitAudioContext;const c=AU.ctx=new C();
   AU.master=c.createGain();AU.master.gain.value=AU.on?1:0;AU.master.connect(c.destination);
   const len=c.sampleRate*3,ir=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
   AU.rev=c.createConvolver();AU.rev.buffer=ir;const rg=c.createGain();rg.gain.value=.55;AU.rev.connect(rg);rg.connect(AU.master);
@@ -919,7 +925,8 @@ const blob=id=>window.assetURL(id);
 const DEFP=[0,1,2,3,4].map(i=>({def:true,i,cap:CAP[i],back:''}));
 const PH=()=>M.photos;
 const blankPh=()=>`<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="200" fill="#f7efe4"/><rect x="12" y="12" width="276" height="176" fill="none" stroke="#e4d2b4" stroke-dasharray="5 5"/>${star(150,86,15,'#e2c58f')}<text x="150" y="130" text-anchor="middle" font-size="15" fill="#b59a7a" letter-spacing="3">照片還在路上</text></svg>`;
-function photoHTML(i){const p=PH()[i];if(!p||p.def)return blankPh();return `<img src="${blob(p.asset)}" alt="${esc(p.cap||'照片')}" loading="lazy">`}
+function photoHTML(i){const p=PH()[i];if(!p||p.def)return blankPh();return `<img src="${blob(p.asset)}" alt="${esc(p.cap||'照片')}" loading="lazy" onload="phFit(this)">`}
+function phFit(im){const t=im.naturalHeight>im.naturalWidth*1.05,c=im.closest('.mtp,.pola,.pcard,.stp');if(c){c.classList.toggle('tall',t);c.style.setProperty('--ar',(im.naturalWidth/im.naturalHeight).toFixed(3))}}
 const photoCap=i=>{const p=PH()[i];return p?p.cap:''};
 const isOwner=()=>!!J.owner;
 const cleanMedia=(id,d)=>({id,kind:d.kind=='video'?'video':'photo',asset:String(d.asset||''),cap:String(d.cap||'').slice(0,40),back:String(d.back||'').slice(0,300),who:String(d.who||'').slice(0,20),order:+d.order||0});
